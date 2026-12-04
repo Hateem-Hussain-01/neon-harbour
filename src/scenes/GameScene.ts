@@ -85,9 +85,13 @@ export class GameScene extends Phaser.Scene {
   private markerLabel: Phaser.GameObjects.Text | null = null;
   private arrow!: Phaser.GameObjects.Image;
   private arrowText!: Phaser.GameObjects.Text;
-  private boardContainer: Phaser.GameObjects.Container | null = null;
+  // Board / pause UI objects are added DIRECTLY to the scene (each with
+  // setScrollFactor(0)), never inside a Container: interactive objects in
+  // a scrollFactor-0 container miss hit tests once the camera scrolls,
+  // so mouse clicks on job cards / the refresh button never arrived.
+  private boardObjects: Phaser.GameObjects.GameObject[] = [];
   private boardSubtitle: Phaser.GameObjects.Text | null = null;
-  private pauseContainer: Phaser.GameObjects.Container | null = null;
+  private pauseObjects: Phaser.GameObjects.GameObject[] = [];
   private skidEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
   private trafficTimer = 0;
   private minimapTimer = 0;
@@ -479,18 +483,16 @@ export class GameScene extends Phaser.Scene {
     this.destroyBoard();
     const W = this.scale.width;
     const H = this.scale.height;
-    const c = this.add.container(0, 0).setScrollFactor(0).setDepth(1100);
-    c.add(this.add.rectangle(0, 0, W, H, 0x0b0e1a, 0.82).setOrigin(0));
-    c.add(
-      this.add.text(W / 2, 56, 'JOB BOARD — NEON HARBOUR', { fontFamily: 'monospace', fontSize: '26px', fontStyle: 'bold', color: '#00e5ff' }).setOrigin(0.5),
+    this.boardObjects.push(
+      this.add.rectangle(0, 0, W, H, 0x0b0e1a, 0.82).setOrigin(0).setScrollFactor(0).setDepth(1100),
+      this.add.text(W / 2, 56, 'JOB BOARD — NEON HARBOUR', { fontFamily: 'monospace', fontSize: '26px', fontStyle: 'bold', color: '#00e5ff' }).setOrigin(0.5).setScrollFactor(0).setDepth(1100),
     );
-    this.boardSubtitle = this.add.text(W / 2, 92, subtitle, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd166' }).setOrigin(0.5);
-    c.add(this.boardSubtitle);
-    this.boardContainer = c;
+    this.boardSubtitle = this.add.text(W / 2, 92, subtitle, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd166' }).setOrigin(0.5).setScrollFactor(0).setDepth(1100);
+    this.boardObjects.push(this.boardSubtitle);
   }
 
   private renderBoard(): void {
-    if (!this.boardContainer) return;
+    if (this.boardObjects.length === 0) return;
     this.boardSubtitle?.setText('Pick a job — the city is waiting. Customers remember how you treat them.');
     const W = this.scale.width;
     const H = this.scale.height;
@@ -500,51 +502,51 @@ export class GameScene extends Phaser.Scene {
     const startY = 140;
     jobs.forEach((job, i) => {
       const y = startY + i * (cardH + 14);
-      const bg = this.add.rectangle(W / 2, y + cardH / 2, cardW, cardH, 0x131a33, 0.95).setStrokeStyle(2, job.difficulty === 3 ? 0xff2d78 : job.difficulty === 2 ? 0xffd166 : 0x00e5ff);
+      const bg = this.add.rectangle(W / 2, y + cardH / 2, cardW, cardH, 0x131a33, 0.95).setStrokeStyle(2, job.difficulty === 3 ? 0xff2d78 : job.difficulty === 2 ? 0xffd166 : 0x00e5ff).setScrollFactor(0).setDepth(1100);
       const badge = job.source === 'llm' ? '✦ AI-WRITTEN' : 'OFFLINE JOB';
       const badgeColor = job.source === 'llm' ? '#7cfc00' : '#9aa3b8';
-      const title = this.add.text(W / 2 - cardW / 2 + 16, y + 10, `[${i + 1}]  ${job.customerName} — ${job.persona}`, { fontFamily: 'monospace', fontSize: '17px', fontStyle: 'bold', color: '#ffffff' });
-      const item = this.add.text(W / 2 - cardW / 2 + 16, y + 36, `${job.item}  •  ${job.pickup.label} → ${job.dropoff.label}`, { fontFamily: 'monospace', fontSize: '14px', color: '#d7dce8' });
-      const twist = this.add.text(W / 2 - cardW / 2 + 16, y + 60, `${job.twist}`, { fontFamily: 'monospace', fontSize: '13px', color: '#ffd166' });
-      const meta = this.add.text(W / 2 + cardW / 2 - 16, y + 10, `$${job.payout}   ⏱ ${job.timeLimit}s`, { fontFamily: 'monospace', fontSize: '16px', fontStyle: 'bold', color: '#7cfc00' }).setOrigin(1, 0);
-      const badgeText = this.add.text(W / 2 + cardW / 2 - 16, y + 38, badge, { fontFamily: 'monospace', fontSize: '12px', color: badgeColor }).setOrigin(1, 0);
-      const diff = this.add.text(W / 2 + cardW / 2 - 16, y + 60, '★'.repeat(job.difficulty) + '☆'.repeat(3 - job.difficulty), { fontFamily: 'monospace', fontSize: '14px', color: '#ff2d78' }).setOrigin(1, 0);
+      const title = this.add.text(W / 2 - cardW / 2 + 16, y + 10, `[${i + 1}]  ${job.customerName} — ${job.persona}`, { fontFamily: 'monospace', fontSize: '17px', fontStyle: 'bold', color: '#ffffff' }).setScrollFactor(0).setDepth(1100);
+      const item = this.add.text(W / 2 - cardW / 2 + 16, y + 36, `${job.item}  •  ${job.pickup.label} → ${job.dropoff.label}`, { fontFamily: 'monospace', fontSize: '14px', color: '#d7dce8' }).setScrollFactor(0).setDepth(1100);
+      const twist = this.add.text(W / 2 - cardW / 2 + 16, y + 60, `${job.twist}`, { fontFamily: 'monospace', fontSize: '13px', color: '#ffd166' }).setScrollFactor(0).setDepth(1100);
+      const meta = this.add.text(W / 2 + cardW / 2 - 16, y + 10, `$${job.payout}   ⏱ ${job.timeLimit}s`, { fontFamily: 'monospace', fontSize: '16px', fontStyle: 'bold', color: '#7cfc00' }).setOrigin(1, 0).setScrollFactor(0).setDepth(1100);
+      const badgeText = this.add.text(W / 2 + cardW / 2 - 16, y + 38, badge, { fontFamily: 'monospace', fontSize: '12px', color: badgeColor }).setOrigin(1, 0).setScrollFactor(0).setDepth(1100);
+      const diff = this.add.text(W / 2 + cardW / 2 - 16, y + 60, '★'.repeat(job.difficulty) + '☆'.repeat(3 - job.difficulty), { fontFamily: 'monospace', fontSize: '14px', color: '#ff2d78' }).setOrigin(1, 0).setScrollFactor(0).setDepth(1100);
       bg.setInteractive({ useHandCursor: true });
       bg.on('pointerover', () => bg.setFillStyle(0x1c2547, 0.98));
       bg.on('pointerout', () => bg.setFillStyle(0x131a33, 0.95));
       bg.on('pointerdown', () => this.acceptJob(i));
-      this.boardContainer?.add([bg, title, item, twist, meta, badgeText, diff]);
+      this.boardObjects.push(bg, title, item, twist, meta, badgeText, diff);
     });
     const statusY = startY + jobs.length * (cardH + 14) + 16;
     const aiLine =
       this.aiStatus === 'online'
         ? '✦ Missions written live by Gemini 2.5 Flash — press R for fresh AI jobs'
         : 'AI offline — hand-written fallback jobs (the game is fully playable without the API)';
-    this.boardContainer.add(
-      this.add.text(W / 2, statusY, aiLine, { fontFamily: 'monospace', fontSize: '13px', color: '#9aa3b8' }).setOrigin(0.5),
-    );
-    this.boardContainer.add(
+    this.boardObjects.push(
+      this.add.text(W / 2, statusY, aiLine, { fontFamily: 'monospace', fontSize: '13px', color: '#9aa3b8' }).setOrigin(0.5).setScrollFactor(0).setDepth(1100),
       this.add.text(W / 2, H - 40, 'Click a job or press 1 / 2 / 3   •   Customers remember you: regulars tip more, blacklisted ones refuse jobs', {
         fontFamily: 'monospace',
         fontSize: '13px',
         color: '#5a6278',
-      }).setOrigin(0.5),
+      }).setOrigin(0.5).setScrollFactor(0).setDepth(1100),
     );
     // Refresh button.
     const refresh = this.add
       .text(W / 2, statusY + 30, ' ↻  NEW JOBS (AI) ', { fontFamily: 'monospace', fontSize: '16px', color: '#0b0e1a', backgroundColor: '#ffd166', padding: { x: 12, y: 8 } })
       .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(1100)
       .setInteractive({ useHandCursor: true });
     refresh.on('pointerdown', () => {
       this.audio.click();
       void this.openJobBoard();
     });
-    this.boardContainer.add(refresh);
+    this.boardObjects.push(refresh);
   }
 
   private destroyBoard(): void {
-    this.boardContainer?.destroy(true);
-    this.boardContainer = null;
+    for (const obj of this.boardObjects) obj.destroy();
+    this.boardObjects = [];
     this.boardSubtitle = null;
   }
 
@@ -778,20 +780,22 @@ export class GameScene extends Phaser.Scene {
       this.audio.setEngine(0, false);
       const W = this.scale.width;
       const H = this.scale.height;
-      const c = this.add.container(0, 0).setScrollFactor(0).setDepth(1200);
-      c.add(this.add.rectangle(0, 0, W, H, 0x0b0e1a, 0.8).setOrigin(0));
-      c.add(this.add.text(W / 2, H / 2 - 60, 'PAUSED', { fontFamily: 'monospace', fontSize: '34px', fontStyle: 'bold', color: '#00e5ff' }).setOrigin(0.5));
-      const resume = this.add.text(W / 2, H / 2, ' ▶  RESUME ', { fontFamily: 'monospace', fontSize: '20px', color: '#0b0e1a', backgroundColor: '#00e5ff', padding: { x: 16, y: 8 } }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+      // Direct scene objects with scrollFactor(0) — same container hit-test
+      // bug as the job board (see boardObjects note above).
+      this.pauseObjects.push(
+        this.add.rectangle(0, 0, W, H, 0x0b0e1a, 0.8).setOrigin(0).setScrollFactor(0).setDepth(1200),
+        this.add.text(W / 2, H / 2 - 60, 'PAUSED', { fontFamily: 'monospace', fontSize: '34px', fontStyle: 'bold', color: '#00e5ff' }).setOrigin(0.5).setScrollFactor(0).setDepth(1200),
+      );
+      const resume = this.add.text(W / 2, H / 2, ' ▶  RESUME ', { fontFamily: 'monospace', fontSize: '20px', color: '#0b0e1a', backgroundColor: '#00e5ff', padding: { x: 16, y: 8 } }).setOrigin(0.5).setScrollFactor(0).setDepth(1200).setInteractive({ useHandCursor: true });
       resume.on('pointerdown', () => this.togglePause());
-      const restart = this.add.text(W / 2, H / 2 + 50, ' ↻  RESTART SHIFT ', { fontFamily: 'monospace', fontSize: '20px', color: '#ffffff', backgroundColor: '#1c2138', padding: { x: 16, y: 8 } }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+      const restart = this.add.text(W / 2, H / 2 + 50, ' ↻  RESTART SHIFT ', { fontFamily: 'monospace', fontSize: '20px', color: '#ffffff', backgroundColor: '#1c2138', padding: { x: 16, y: 8 } }).setOrigin(0.5).setScrollFactor(0).setDepth(1200).setInteractive({ useHandCursor: true });
       restart.on('pointerdown', () => this.scene.restart());
-      const menu = this.add.text(W / 2, H / 2 + 100, ' MENU ', { fontFamily: 'monospace', fontSize: '20px', color: '#ffffff', backgroundColor: '#1c2138', padding: { x: 16, y: 8 } }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+      const menu = this.add.text(W / 2, H / 2 + 100, ' MENU ', { fontFamily: 'monospace', fontSize: '20px', color: '#ffffff', backgroundColor: '#1c2138', padding: { x: 16, y: 8 } }).setOrigin(0.5).setScrollFactor(0).setDepth(1200).setInteractive({ useHandCursor: true });
       menu.on('pointerdown', () => this.scene.start('Menu'));
-      c.add([resume, restart, menu]);
-      this.pauseContainer = c;
+      this.pauseObjects.push(resume, restart, menu);
     } else {
-      this.pauseContainer?.destroy(true);
-      this.pauseContainer = null;
+      for (const obj of this.pauseObjects) obj.destroy();
+      this.pauseObjects = [];
       this.physics.world.resume();
     }
   }
