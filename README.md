@@ -4,6 +4,18 @@ A top-down open-city courier game built for the **Starfield Labs Ultimate AI Gam
 
 **Play it:** live demo on Vercel (link in the repo description once deployed) — no login, no install, no API key needed from the player.
 
+## Deploy to Vercel
+
+```bash
+vercel --prod
+# or: import the repo in the Vercel dashboard (framework: Vite,
+# build command: npm run build, output directory: dist)
+```
+
+Optional — live AI missions: set `GEMINI_API_KEY` in the Vercel project
+environment variables (get a free key at https://aistudio.google.com/).
+Without it the game still works fully on hand-written fallback jobs.
+
 > Inspired by the open-city driving fantasy. **Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.** Every name, place, character, sprite and sound in this repo is original work. No GTA or third-party assets of any kind.
 
 ## How to play
